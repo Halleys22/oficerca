@@ -1,6 +1,8 @@
 # OFICERCA · Alpha 0.1
 
-Prototipo web local para gestionar servicios de fontanería doméstica no urgente en Cáceres. Combina la búsqueda de profesionales con una herramienta de solicitudes, presupuestos y agenda.
+Prototipo web para que pequeñas empresas de servicios gestionen solicitudes, clientes, presupuestos y citas. La alpha usa la fontanería doméstica no urgente en Cáceres como primer caso de uso.
+
+**English summary.** OFICERCA helps home-service businesses manage customers, requests, quotes and appointments. This local prototype uses fictional data and demonstrates role-based workflows, versioned quotes and scheduling rules.
 
 ## Contexto y participación
 
