@@ -10,6 +10,14 @@ Proyecto personal de aprendizaje y exploración de producto. Hernán participó 
 
 La alpha usa perfiles ficticios identificados como DEMO. No se presentan usuarios reales, ingresos ni validación comercial. No se ha desplegado esta aplicación completa como servicio público; una landing o maqueta pública, si existe, es una versión distinta.
 
+## Cómo se gestiona un servicio
+
+1. **Clientes.** La empresa puede registrar clientes propios, consultar su historial y programarles citas manualmente. Las nuevas solicitudes llegan con la información aportada por el cliente y quedan en un expediente.
+2. **Presupuestos.** El profesional añade conceptos y envía una propuesta. Cada revisión queda guardada y el cliente puede aceptar o rechazar el presupuesto.
+3. **Agenda.** Tras aceptar el presupuesto, el cliente puede elegir un hueco disponible. La agenda contempla turnos, descansos y bloqueos, y la reserva comprueba que no haya solapamientos.
+
+El mismo equipo puede organizar los trabajos de sus clientes habituales y atender solicitudes nuevas. El [estado funcional](docs/ESTADO.md) detalla el alcance de cada recorrido.
+
 ## Funcionalidades implementadas
 
 - Búsqueda, filtros, comparación y perfiles de profesionales.
