@@ -9,7 +9,7 @@ export default async function RequestPage({ params }: { params: Promise<{ id: st
   const user = await pageUser();
   let data;
   try {
-    data = requestDetail(user, (await params).id);
+    data = await requestDetail(user, (await params).id);
   } catch (e) {
     if (e instanceof AppError && e.status === 404) notFound();
     if (e instanceof AppError && e.status === 403)

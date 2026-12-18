@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Logo } from "./header";
-export function Footer() {
+export function Footer({ hostedPilot }: { hostedPilot: boolean }) {
   return (
     <footer className="footer">
       <div className="container footer-main">
@@ -24,8 +24,14 @@ export function Footer() {
         </div>
       </div>
       <div className="container footer-bottom">
-        <span>OFICERCA © {new Date().getFullYear()} · Alpha local</span>
-        <span>Sin pagos reales. Perfiles demo identificados.</span>
+        <span>
+          OFICERCA © {new Date().getFullYear()} · {hostedPilot ? "Piloto privado" : "Alpha local"}
+        </span>
+        <span>
+          {hostedPilot
+            ? "Usa datos ficticios durante la prueba."
+            : "Sin pagos reales. Perfiles demo identificados."}
+        </span>
       </div>
     </footer>
   );

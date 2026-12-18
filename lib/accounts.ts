@@ -9,18 +9,21 @@ export const passwordSchema = z
   .string()
   .min(10, "Usa al menos 10 caracteres.")
   .refine((v) => Buffer.byteLength(v, "utf8") <= 72, "La contraseña es demasiado larga.");
-export function rateLimit(key: string, maximum: number, windowMs: number) {
+export async function rateLimit(key: string, maximum: number, windowMs: number) {
   const hashed = createHash("sha256").update(key).digest("hex");
-  transaction(() => {
+  await transaction(async () => {
     const now = Date.now();
-    run("DELETE FROM rate_limits WHERE reset_at < ?", now);
-    const current = one<{ count: number }>("SELECT count FROM rate_limits WHERE key=?", hashed);
+    await run("DELETE FROM rate_limits WHERE reset_at < ?", now);
+    const current = await one<{ count: number }>(
+      "SELECT count FROM rate_limits WHERE key=?",
+      hashed,
+    );
     assert(
       !current || current.count < maximum,
       "Demasiados intentos. Espera unos minutos y vuelve a intentarlo.",
       429,
     );
-    run(
+    await run(
       "INSERT INTO rate_limits(key,count,reset_at) VALUES (?,1,?) ON CONFLICT(key) DO UPDATE SET count=count+1",
       hashed,
       now + windowMs,
@@ -28,6 +31,8 @@ export function rateLimit(key: string, maximum: number, windowMs: number) {
   });
 }
 export function demoAllowed() {
+  if (process.env.VERCEL === "1")
+    return process.env.VERCEL_ENV === "preview" && process.env.DEMO_MODE === "true";
   const origin = process.env.APP_ORIGIN || "http://localhost:3000";
   try {
     return (
@@ -48,9 +53,9 @@ export async function authenticate(input: unknown) {
       password: z.string().min(1).max(200),
     })
     .parse(input);
-  rateLimit(`login:${data.email}`, 10, 15 * 60_000);
-  rateLimit("login:global", 150, 15 * 60_000);
-  const user = one<User & { password_hash: string }>(
+  await rateLimit(`login:${data.email}`, 10, 15 * 60_000);
+  await rateLimit("login:global", 150, 15 * 60_000);
+  const user = await one<User & { password_hash: string }>(
     "SELECT * FROM users WHERE email=?",
     data.email,
   );
@@ -80,16 +85,16 @@ export async function register(input: unknown) {
       role: z.enum(["client", "pro"]),
     })
     .parse(input);
-  rateLimit("register:global", 20, 60 * 60_000);
+  await rateLimit("register:global", 20, 60 * 60_000);
   const hash = await bcrypt.hash(data.password, 12);
-  return transaction(() => {
+  return transaction(async () => {
     assert(
-      !one("SELECT id FROM users WHERE email=?", data.email),
+      !(await one("SELECT id FROM users WHERE email=?", data.email)),
       "No se puede crear una cuenta con este correo.",
       409,
     );
     const uid = id();
-    run(
+    await run(
       "INSERT INTO users(id,name,email,password_hash,role,created_at) VALUES (?,?,?,?,?,?)",
       uid,
       data.name,
@@ -107,7 +112,7 @@ export async function register(input: unknown) {
           .toLowerCase()
           .replace(/[^a-z0-9]+/g, "-")
           .replace(/^-|-$/g, "") || "profesional";
-      run(
+      await run(
         "INSERT INTO professionals(id,user_id,slug,name,specialty,bio) VALUES (?,?,?,?,?,?)",
         pid,
         uid,
@@ -116,12 +121,12 @@ export async function register(input: unknown) {
         "Fontanería doméstica",
         "Describe tu experiencia y los trabajos en los que puedes ayudar.",
       );
-      run("INSERT INTO coverage_areas VALUES (?,?,?)", id(), pid, "Cáceres");
+      await run("INSERT INTO coverage_areas VALUES (?,?,?)", id(), pid, "Cáceres");
     }
-    return one<User>(
+    return (await one<User>(
       "SELECT id,name,email,role,is_demo,session_version,disabled FROM users WHERE id=?",
       uid,
-    )!;
+    ))!;
   });
 }
 export function userById(uid: string) {
@@ -130,8 +135,8 @@ export function userById(uid: string) {
     uid,
   );
 }
-export const countUsers = () =>
-  all<{ count: number }>("SELECT COUNT(*) AS count FROM users")[0].count;
+export const countUsers = async () =>
+  (await all<{ count: number }>("SELECT COUNT(*) AS count FROM users"))[0].count;
 export function normalizeError(error: unknown): AppError {
   if (error instanceof AppError) return error;
   if (error instanceof z.ZodError)

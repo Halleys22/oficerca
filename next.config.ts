@@ -1,7 +1,9 @@
 import type { NextConfig } from "next";
 const config: NextConfig = {
   distDir: process.env.NEXT_DIST_DIR || ".next",
+  ...(process.env.OFICERCA_PORTABLE_BUILD === "true" && { output: "standalone" }),
   serverExternalPackages: ["sharp"],
+  outputFileTracingIncludes: { "/*": ["./migrations/**/*.sql"] },
   async headers() {
     return [
       {

@@ -14,7 +14,7 @@ export function Logo() {
     </Link>
   );
 }
-export function Header({ user }: { user: User | null }) {
+export function Header({ user, hostedPilot }: { user: User | null; hostedPilot: boolean }) {
   const [open, setOpen] = useState(false),
     [error, setError] = useState("");
   const path = usePathname();
@@ -23,7 +23,8 @@ export function Header({ user }: { user: User | null }) {
     <>
       <div className="alpha-strip">
         <span className="live-dot" /> Alpha 0.1 · Fontanería en Cáceres{" "}
-        <span className="strip-divider">/</span> <span>Entorno local de demostración</span>
+        <span className="strip-divider">/</span>{" "}
+        <span>{hostedPilot ? "Piloto privado" : "Entorno local de demostración"}</span>
       </div>
       <header className="site-header">
         <div className="header-inner">

@@ -6,7 +6,7 @@ import { z } from "@/lib/validation";
 import { requireUser } from "@/lib/auth";
 import { rateLimit } from "@/lib/accounts";
 import { accessibleRequest } from "@/lib/queries";
-import { all, id, one, run, transaction } from "@/lib/db";
+import { all, id, one, remoteDatabaseEnabled, run, transaction } from "@/lib/db";
 import { assert } from "@/lib/errors";
 import { apiError, boundedBody, checkOrigin } from "@/lib/http";
 import { notify } from "@/lib/actions";
@@ -17,17 +17,17 @@ export async function POST(request: Request) {
   try {
     checkOrigin(request);
     const user = await requireUser();
-    rateLimit(`upload:${user.id}`, 30, 60 * 60_000);
+    await rateLimit(`upload:${user.id}`, 30, 60 * 60_000);
     const bytes = await boundedBody(request, 6 * 1024 * 1024);
     const form = await new Response(bytes, {
       headers: { "Content-Type": request.headers.get("content-type") || "" },
     }).formData();
     const rid = z.string().uuid().parse(form.get("requestId"));
-    const { request: r, pro } = accessibleRequest(user, rid);
+    const { request: r, pro } = await accessibleRequest(user, rid);
     const messageId = form.get("messageId");
     if (messageId)
       assert(
-        one(
+        await one(
           "SELECT m.id FROM messages m JOIN conversations c ON c.id=m.conversation_id WHERE m.id=? AND m.sender_id=? AND c.request_id=?",
           z.string().uuid().parse(messageId),
           user.id,
@@ -42,7 +42,7 @@ export async function POST(request: Request) {
       "Elige una fotografía JPG, PNG o WebP de hasta 5 MB.",
     );
     assert(
-      all("SELECT id FROM attachments WHERE request_id=?", rid).length < 30,
+      (await all("SELECT id FROM attachments WHERE request_id=?", rid)).length < 30,
       "Esta solicitud ha alcanzado el límite de 30 fotografías.",
     );
     const source = Buffer.from(await file.arrayBuffer());
@@ -65,17 +65,20 @@ export async function POST(request: Request) {
       .toBuffer();
     const aid = id(),
       storageName = `${aid}.webp`;
-    const folder = uploadsDirectory();
-    await mkdir(folder, { recursive: true });
-    outputPath = path.join(folder, storageName);
-    await writeFile(outputPath, output, { flag: "wx" });
-    transaction(() => {
-      accessibleRequest(user, rid);
+    const remote = remoteDatabaseEnabled();
+    if (!remote) {
+      const folder = uploadsDirectory();
+      await mkdir(folder, { recursive: true });
+      outputPath = path.join(folder, storageName);
+      await writeFile(outputPath, output, { flag: "wx" });
+    }
+    await transaction(async () => {
+      await accessibleRequest(user, rid);
       assert(
-        all("SELECT id FROM attachments WHERE request_id=?", rid).length < 30,
+        (await all("SELECT id FROM attachments WHERE request_id=?", rid)).length < 30,
         "Límite de fotografías alcanzado.",
       );
-      run(
+      await run(
         "INSERT INTO attachments VALUES (?,?,?,?,?,?,?,?,?)",
         aid,
         rid,
@@ -87,7 +90,14 @@ export async function POST(request: Request) {
         output.length,
         Date.now(),
       );
-      notify(
+      if (remote) {
+        await run(
+          "INSERT INTO attachment_payloads (attachment_id, bytes) VALUES (?,?)",
+          aid,
+          output,
+        );
+      }
+      await notify(
         user.id === r.client_id ? pro.user_id : r.client_id,
         rid,
         "Se ha añadido una fotografía a la solicitud.",

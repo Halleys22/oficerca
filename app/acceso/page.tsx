@@ -8,6 +8,12 @@ export default async function Access({
 }) {
   const q = await searchParams;
   return (
-    <AuthForm register={q.modo === "registro"} role={q.rol} next={q.next} demo={demoAllowed()} />
+    <AuthForm
+      register={q.modo === "registro"}
+      role={q.rol}
+      next={q.next}
+      demo={demoAllowed()}
+      localDemo={process.env.VERCEL !== "1"}
+    />
   );
 }

@@ -1,0 +1,9 @@
+.env*
+.git
+.vercel
+*.db
+*.sqlite*
+data
+entregas
+test-results
+node_modules

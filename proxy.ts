@@ -1,7 +1,26 @@
 import { NextRequest, NextResponse } from "next/server";
+import { timingSafeEqual } from "node:crypto";
+
+function pilotAccess(request: NextRequest) {
+  if (process.env.OFICERCA_HOSTED_PILOT !== "true") return;
+  const password = process.env.OFICERCA_PILOT_PASSWORD;
+  const expected = Buffer.from(`Basic ${Buffer.from(`oficerca:${password}`).toString("base64")}`);
+  const provided = Buffer.from(request.headers.get("authorization") || "");
+  if (password && provided.length === expected.length && timingSafeEqual(provided, expected))
+    return;
+  return new NextResponse("Piloto privado de OFICERCA.", {
+    status: 401,
+    headers: {
+      "WWW-Authenticate": 'Basic realm="OFICERCA", charset="UTF-8"',
+      "Cache-Control": "private, no-store",
+    },
+  });
+}
 
 /** Next.js reads the request CSP and applies this nonce to its bootstrap scripts. */
 export function proxy(request: NextRequest) {
+  const challenge = pilotAccess(request);
+  if (challenge) return challenge;
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64"),
     dev = process.env.NODE_ENV === "development";
   const csp = [

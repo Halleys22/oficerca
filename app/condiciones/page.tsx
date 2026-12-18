@@ -1,13 +1,16 @@
 export const metadata = { title: "Condiciones de la alpha y privacidad" };
 export default function Conditions() {
+  const hostedPilot = process.env.OFICERCA_HOSTED_PILOT === "true" || process.env.VERCEL === "1";
   return (
     <article className="container section prose">
-      <span className="eyebrow">ALPHA 0.1 · ENTORNO LOCAL</span>
+      <span className="eyebrow">
+        ALPHA 0.1 · {hostedPilot ? "PILOTO PRIVADO" : "ENTORNO LOCAL"}
+      </span>
       <h1>Las cosas claras, desde el principio.</h1>
       <p>
         OFICERCA es un prototipo funcional para fontanería doméstica no urgente en Cáceres. Este
-        documento describe sus reglas de funcionamiento local; no acredita cumplimiento legal ni
-        sustituye las condiciones que requeriría un servicio público.
+        documento describe sus reglas de funcionamiento; no acredita cumplimiento legal ni sustituye
+        las condiciones que requeriría un servicio público.
       </p>
       <h2>Demostración y contratación</h2>
       <p>
@@ -63,7 +66,7 @@ export default function Conditions() {
         clientes propios. Una revisión o cierre administrativo no representa arbitraje legal ni
         movimiento de dinero.
       </p>
-      <h2>Privacidad local</h2>
+      <h2>Privacidad durante la prueba</h2>
       <p>
         Se guardan nombre, correo, contraseña cifrada mediante hash, perfil, disponibilidad y
         registros de trabajo necesarios para probar la aplicación. Evita datos sensibles y utiliza
@@ -72,11 +75,13 @@ export default function Conditions() {
         procesarlas. Solo los participantes acceden a conversaciones y fotografías.
       </p>
       <p>
-        Los datos se conservan en la base SQLite y en la carpeta privada de archivos del equipo. No
-        hay analítica de terceros ni correos automáticos. La única cookie funcional conserva una
-        sesión cifrada de hasta 8 horas. Cerrar sesión revoca las sesiones anteriores de esa cuenta.
-        Para borrar los datos locales, detén el servidor y sigue las instrucciones del README; no
-        elimines archivos de otra aplicación.
+        Los datos se conservan en la base SQLite y en la carpeta privada de archivos del{" "}
+        {hostedPilot ? "servidor del piloto" : "equipo"}. OFICERCA usa una cookie funcional para
+        conservar una sesión cifrada de hasta 8 horas. Cerrar sesión revoca las sesiones anteriores
+        de esa cuenta.{" "}
+        {hostedPilot
+          ? "Contacta con la persona que te invitó al piloto si necesitas retirar datos de prueba."
+          : "Para borrar los datos locales, detén el servidor y sigue las instrucciones del README."}
       </p>
       <h2>Antes de una apertura pública</h2>
       <p>

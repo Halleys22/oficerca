@@ -18,7 +18,7 @@ export async function session() {
     ttl: 8 * 60 * 60,
     cookieOptions: {
       httpOnly: true,
-      secure: process.env.SECURE_COOKIES !== "false",
+      secure: process.env.VERCEL === "1" || process.env.SECURE_COOKIES !== "false",
       sameSite: "lax",
       path: "/",
     },
@@ -27,7 +27,7 @@ export async function session() {
 export async function currentUser() {
   const s = await session();
   if (!s.userId) return null;
-  const user = userById(s.userId);
+  const user = await userById(s.userId);
   return user && user.session_version === s.version && (!user.is_demo || demoAllowed())
     ? user
     : null;

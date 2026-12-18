@@ -9,11 +9,13 @@ export function AuthForm({
   role = "client",
   next = "/panel",
   demo = false,
+  localDemo = false,
 }: {
   register?: boolean;
   role?: string;
   next?: string;
   demo?: boolean;
+  localDemo?: boolean;
 }) {
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
@@ -79,7 +81,7 @@ export function AuthForm({
             <strong>en buenas manos.</strong>
           </span>
         </div>
-        <p className="small-text muted">Alpha local · Fontanería no urgente en Cáceres</p>
+        <p className="small-text muted">Alpha 0.1 · Fontanería no urgente en Cáceres</p>
       </div>
       <div className="auth-card">
         <LockKeyhole size={24} />
@@ -147,13 +149,13 @@ export function AuthForm({
         </p>
         {demo && !register && (
           <div className="demo-accounts">
-            <span className="demo-tag">SOLO EN LOCAL</span>
+            <span className="demo-tag">DATOS FICTICIOS DE DEMOSTRACIÓN</span>
             <p>Prueba cada lado de OFICERCA.</p>
             <div>
               {[
                 ["Cliente", "cliente"],
                 ["Profesional", "profesional"],
-                ["Administración", "admin"],
+                ...(localDemo ? [["Administración", "admin"]] : []),
               ].map(([label, key]) => (
                 <button
                   type="button"

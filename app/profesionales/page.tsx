@@ -6,5 +6,5 @@ export default async function Professionals({
 }: {
   searchParams: Promise<{ q?: string }>;
 }) {
-  return <Explorer professionals={publicProfessionals()} query={(await searchParams).q} />;
+  return <Explorer professionals={await publicProfessionals()} query={(await searchParams).q} />;
 }

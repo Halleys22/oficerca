@@ -51,7 +51,7 @@ export default async function NewRequest({
     );
   return (
     <RequestWizard
-      professionals={publicProfessionals()}
+      professionals={await publicProfessionals()}
       professionalId={q.profesional}
       serviceId={q.servicio}
     />
