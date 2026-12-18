@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import type { RequestDetail, User } from "@/lib/types";
 import { dateTime, initials, labels, money } from "@/lib/format";
+import { uploadPhoto } from "@/lib/photo-upload";
 import {
   ActionButton,
   ActionForm,
@@ -507,16 +508,14 @@ function PhotoUpload({ requestId }: { requestId: string }) {
   const router = useRouter();
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const form = e.currentTarget,
-      fd = new FormData(form);
-    fd.set("requestId", requestId);
+    const form = e.currentTarget;
+    const file = new FormData(form).get("file");
     setBusy(true);
     setError("");
     setDone("");
     try {
-      const r = await fetch("/api/attachments", { method: "POST", body: fd });
-      const d = await r.json();
-      if (!r.ok) throw new Error(d.error);
+      if (!(file instanceof File)) throw new Error("Elige una fotografía.");
+      await uploadPhoto(requestId, file);
       form.reset();
       setDone("Fotografía añadida.");
       router.refresh();

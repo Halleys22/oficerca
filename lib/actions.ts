@@ -9,7 +9,7 @@ const uid = z.string().uuid();
 const text = (min = 1, max = 2000) => z.string().trim().min(min).max(max);
 const cents = z.number().int().min(0).max(10_000_000);
 const terminal = ["cancelled", "completed"];
-export function history(
+export async function history(
   user: User,
   entity: string,
   entityId: string,
@@ -17,7 +17,7 @@ export function history(
   to: string,
   note = "",
 ) {
-  run(
+  await run(
     "INSERT INTO status_history VALUES (?,?,?,?,?,?,?,?)",
     id(),
     entity,
@@ -29,8 +29,8 @@ export function history(
     Date.now(),
   );
 }
-export function notify(userId: string, requestId: string | null, body: string) {
-  run(
+export async function notify(userId: string, requestId: string | null, body: string) {
+  await run(
     "INSERT INTO notifications(id,user_id,request_id,body,created_at) VALUES (?,?,?,?,?)",
     id(),
     userId,
@@ -39,30 +39,31 @@ export function notify(userId: string, requestId: string | null, body: string) {
     Date.now(),
   );
 }
-function updateRequest(user: User, requestId: string, status: string, note = "") {
-  const r = one<{ status: string }>("SELECT status FROM requests WHERE id=?", requestId)!;
-  run("UPDATE requests SET status=?,updated_at=? WHERE id=?", status, Date.now(), requestId);
-  if (r.status !== status || note) history(user, "request", requestId, r.status, status, note);
+async function updateRequest(user: User, requestId: string, status: string, note = "") {
+  const r = (await one<{ status: string }>("SELECT status FROM requests WHERE id=?", requestId))!;
+  await run("UPDATE requests SET status=?,updated_at=? WHERE id=?", status, Date.now(), requestId);
+  if (r.status !== status || note)
+    await history(user, "request", requestId, r.status, status, note);
 }
-function professionalFor(user: User): Professional {
-  const pro = ownProfessional(user);
+async function professionalFor(user: User): Promise<Professional> {
+  const pro = await ownProfessional(user);
   assert(pro, "Esta acción requiere una cuenta profesional.", 403);
   return pro;
 }
-function activeBooking(requestId: string) {
-  return one<Booking>(
+async function activeBooking(requestId: string) {
+  return await one<Booking>(
     "SELECT * FROM bookings WHERE request_id=? AND status IN ('pending','confirmed')",
     requestId,
   );
 }
 
-export function performAction(
+export async function performAction(
   user: User,
   action: string,
   input: unknown,
-): { id?: string; message?: string } {
+): Promise<{ id?: string; message?: string }> {
   assert(!user.disabled, "Cuenta deshabilitada.", 403);
-  return transaction(() => {
+  return transaction(async () => {
     switch (action) {
       case "request.create": {
         assert(user.role === "client", "Solo los clientes pueden enviar solicitudes.", 403);
@@ -75,7 +76,7 @@ export function performAction(
             mode: z.enum(["onsite", "remote"]),
           })
           .parse(input);
-        const pro = one<Professional>(
+        const pro = await one<Professional>(
           "SELECT p.* FROM professionals p JOIN users u ON p.user_id=u.id WHERE p.id=? AND u.disabled=0",
           d.professionalId,
         );
@@ -83,7 +84,7 @@ export function performAction(
         assert(d.mode !== "remote" || pro.remote, "Este profesional no ofrece consultas remotas.");
         const rid = id(),
           now = Date.now();
-        run(
+        await run(
           "INSERT INTO requests VALUES (?,?,?,?,?,?,?,?,?,?)",
           rid,
           user.id,
@@ -96,20 +97,20 @@ export function performAction(
           now,
           now,
         );
-        run("INSERT INTO conversations VALUES (?,?)", id(), rid);
-        history(user, "request", rid, null, "new", "Solicitud enviada");
-        notify(pro.user_id, rid, `Nueva solicitud: ${d.title}`);
+        await run("INSERT INTO conversations VALUES (?,?)", id(), rid);
+        await history(user, "request", rid, null, "new", "Solicitud enviada");
+        await notify(pro.user_id, rid, `Nueva solicitud: ${d.title}`);
         return { id: rid };
       }
       case "message.send": {
         const d = z.object({ requestId: uid, body: text(1, 5000) }).parse(input);
-        const { request, pro } = accessibleRequest(user, d.requestId);
-        const conversation = one<{ id: string }>(
+        const { request, pro } = await accessibleRequest(user, d.requestId);
+        const conversation = (await one<{ id: string }>(
           "SELECT id FROM conversations WHERE request_id=?",
           request.id,
-        )!;
+        ))!;
         const mid = id();
-        run(
+        await run(
           "INSERT INTO messages VALUES (?,?,?,?,?)",
           mid,
           conversation.id,
@@ -117,9 +118,9 @@ export function performAction(
           d.body,
           Date.now(),
         );
-        if (request.status === "new") updateRequest(user, request.id, "discussion");
-        else run("UPDATE requests SET updated_at=? WHERE id=?", Date.now(), request.id);
-        notify(
+        if (request.status === "new") await updateRequest(user, request.id, "discussion");
+        else await run("UPDATE requests SET updated_at=? WHERE id=?", Date.now(), request.id);
+        await notify(
           user.id === request.client_id ? pro.user_id : request.client_id,
           request.id,
           `${user.name} te ha enviado un mensaje`,
@@ -130,20 +131,20 @@ export function performAction(
         const d = z
           .object({ requestId: uid, status: z.enum(["discussion", "inspection"]) })
           .parse(input);
-        const { request, pro } = accessibleRequest(user, d.requestId);
+        const { request, pro } = await accessibleRequest(user, d.requestId);
         assert(user.id === pro.user_id, "Solo el profesional puede indicar el diagnóstico.", 403);
         assert(
-          !terminal.includes(request.status) && !activeBooking(request.id),
+          !terminal.includes(request.status) && !(await activeBooking(request.id)),
           "La solicitud no admite este cambio.",
           409,
         );
         // An inspection supersedes unbooked offers; a new quote is needed after the visit.
-        for (const q of all<Quote>(
+        for (const q of await all<Quote>(
           "SELECT * FROM quotes WHERE request_id=? AND status IN ('sent','accepted')",
           request.id,
         )) {
-          run("UPDATE quotes SET status='superseded' WHERE id=?", q.id);
-          history(
+          await run("UPDATE quotes SET status='superseded' WHERE id=?", q.id);
+          await history(
             user,
             "quote",
             q.id,
@@ -152,8 +153,8 @@ export function performAction(
             "Se revisará tras la conversación o inspección",
           );
         }
-        updateRequest(user, request.id, d.status);
-        notify(
+        await updateRequest(user, request.id, d.status);
+        await notify(
           request.client_id,
           request.id,
           d.status === "inspection"
@@ -164,21 +165,21 @@ export function performAction(
       }
       case "request.cancel": {
         const d = z.object({ requestId: uid, reason: text(5, 500) }).parse(input);
-        const { request, pro } = accessibleRequest(user, d.requestId);
+        const { request, pro } = await accessibleRequest(user, d.requestId);
         assert(
-          !terminal.includes(request.status) && !activeBooking(request.id),
+          !terminal.includes(request.status) && !(await activeBooking(request.id)),
           "Cancela primero la reserva activa, si existe.",
           409,
         );
-        for (const q of all<Quote>(
+        for (const q of await all<Quote>(
           "SELECT * FROM quotes WHERE request_id=? AND status IN ('sent','accepted')",
           request.id,
         )) {
-          run("UPDATE quotes SET status='superseded' WHERE id=?", q.id);
-          history(user, "quote", q.id, q.status, "superseded", d.reason);
+          await run("UPDATE quotes SET status='superseded' WHERE id=?", q.id);
+          await history(user, "quote", q.id, q.status, "superseded", d.reason);
         }
-        updateRequest(user, request.id, "cancelled", d.reason);
-        notify(
+        await updateRequest(user, request.id, "cancelled", d.reason);
+        await notify(
           user.id === request.client_id ? pro.user_id : request.client_id,
           request.id,
           "La solicitud se ha cerrado sin contratación.",
@@ -202,27 +203,38 @@ export function performAction(
               .max(20),
           })
           .parse(input);
-        const { request, pro } = accessibleRequest(user, d.requestId);
+        const { request, pro } = await accessibleRequest(user, d.requestId);
         assert(user.id === pro.user_id, "Solo el profesional puede presupuestar.", 403);
         assert(
-          !terminal.includes(request.status) && !activeBooking(request.id),
+          !terminal.includes(request.status) && !(await activeBooking(request.id)),
           "No se puede modificar la propuesta con una reserva activa o una solicitud cerrada.",
           409,
         );
         const total = d.lines.reduce((sum, l) => sum + l.quantity * l.unit_cents, 0);
         assert(total <= 10_000_000, "El presupuesto supera el límite de la alpha.");
         const version =
-          (one<{ v: number }>("SELECT MAX(version) AS v FROM quotes WHERE request_id=?", request.id)
-            ?.v || 0) + 1;
-        for (const q of all<Quote>(
+          ((
+            await one<{ v: number }>(
+              "SELECT MAX(version) AS v FROM quotes WHERE request_id=?",
+              request.id,
+            )
+          )?.v || 0) + 1;
+        for (const q of await all<Quote>(
           "SELECT * FROM quotes WHERE request_id=? AND status IN ('sent','accepted')",
           request.id,
         )) {
-          run("UPDATE quotes SET status='superseded' WHERE id=?", q.id);
-          history(user, "quote", q.id, q.status, "superseded", "Nueva versión del presupuesto");
+          await run("UPDATE quotes SET status='superseded' WHERE id=?", q.id);
+          await history(
+            user,
+            "quote",
+            q.id,
+            q.status,
+            "superseded",
+            "Nueva versión del presupuesto",
+          );
         }
         const qid = id();
-        run(
+        await run(
           "INSERT INTO quotes VALUES (?,?,?,?,?,?,?)",
           qid,
           request.id,
@@ -233,7 +245,7 @@ export function performAction(
           Date.now(),
         );
         for (const l of d.lines)
-          run(
+          await run(
             "INSERT INTO quote_lines VALUES (?,?,?,?,?)",
             id(),
             qid,
@@ -241,7 +253,7 @@ export function performAction(
             l.quantity,
             l.unit_cents,
           );
-        history(
+        await history(
           user,
           "quote",
           qid,
@@ -249,27 +261,31 @@ export function performAction(
           "sent",
           `Versión ${version}. Total con impuestos y gastos incluidos según declaración del profesional.`,
         );
-        updateRequest(user, request.id, "quoted");
-        notify(request.client_id, request.id, "Tienes un presupuesto para revisar.");
+        await updateRequest(user, request.id, "quoted");
+        await notify(request.client_id, request.id, "Tienes un presupuesto para revisar.");
         return { id: qid };
       }
       case "quote.decide": {
         const d = z
           .object({ quoteId: uid, decision: z.enum(["accepted", "rejected"]) })
           .parse(input);
-        const q = one<Quote>("SELECT * FROM quotes WHERE id=?", d.quoteId);
+        const q = await one<Quote>("SELECT * FROM quotes WHERE id=?", d.quoteId);
         assert(q, "Presupuesto no encontrado.", 404);
-        const { request, pro } = accessibleRequest(user, q.request_id);
+        const { request, pro } = await accessibleRequest(user, q.request_id);
         assert(user.id === request.client_id, "Solo el cliente puede aceptar o rechazar.", 403);
         assert(
           q.status === "sent" && request.status === "quoted",
           "El presupuesto ya no está pendiente.",
           409,
         );
-        run("UPDATE quotes SET status=? WHERE id=?", d.decision, q.id);
-        history(user, "quote", q.id, "sent", d.decision);
-        updateRequest(user, request.id, d.decision === "accepted" ? "accepted" : "discussion");
-        notify(
+        await run("UPDATE quotes SET status=? WHERE id=?", d.decision, q.id);
+        await history(user, "quote", q.id, "sent", d.decision);
+        await updateRequest(
+          user,
+          request.id,
+          d.decision === "accepted" ? "accepted" : "discussion",
+        );
+        await notify(
           pro.user_id,
           request.id,
           d.decision === "accepted"
@@ -282,33 +298,33 @@ export function performAction(
         const d = z
           .object({ requestId: uid, serviceId: uid, startsAt: z.number().int().positive() })
           .parse(input);
-        const { request, pro } = accessibleRequest(user, d.requestId);
+        const { request, pro } = await accessibleRequest(user, d.requestId);
         assert(user.id === request.client_id, "La reserva debe solicitarla el cliente.", 403);
         assert(
-          request.status === "accepted" && !activeBooking(request.id),
+          request.status === "accepted" && !(await activeBooking(request.id)),
           "Acepta un presupuesto antes de elegir la cita.",
           409,
         );
-        const quote = one<Quote>(
+        const quote = await one<Quote>(
           "SELECT * FROM quotes WHERE request_id=? AND status='accepted' ORDER BY version DESC LIMIT 1",
           request.id,
         );
         assert(quote, "Falta el presupuesto aceptado.", 409);
-        const service = one<Service>(
+        const service = await one<Service>(
           "SELECT * FROM services WHERE id=? AND professional_id=? AND active=1",
           d.serviceId,
           pro.id,
         );
         assert(service, "Servicio no disponible.", 404);
         assert(
-          slotsForDate(pro.id, service.id, madridDate(d.startsAt)).includes(d.startsAt),
+          (await slotsForDate(pro.id, service.id, madridDate(d.startsAt))).includes(d.startsAt),
           "El horario ya no está disponible. Actualiza los huecos.",
           409,
         );
         const bid = id(),
           status = pro.auto_confirm ? "confirmed" : "pending",
           end = d.startsAt + service.duration * 60_000;
-        run(
+        await run(
           "INSERT INTO bookings(id,professional_id,client_id,request_id,service_id,starts_at,ends_at,busy_until,status,source,commission_bps,title,amount_cents,created_at) VALUES (?,?,?,?,?,?,?,?,?,'marketplace',800,?,?,?)",
           bid,
           pro.id,
@@ -323,16 +339,16 @@ export function performAction(
           quote.total_cents,
           Date.now(),
         );
-        history(user, "booking", bid, null, status);
-        updateRequest(user, request.id, "booked");
-        notify(
+        await history(user, "booking", bid, null, status);
+        await updateRequest(user, request.id, "booked");
+        await notify(
           pro.user_id,
           request.id,
           pro.auto_confirm
             ? "Nueva cita confirmada automáticamente."
             : "Tienes una reserva pendiente de confirmar.",
         );
-        notify(
+        await notify(
           user.id,
           request.id,
           pro.auto_confirm
@@ -342,7 +358,7 @@ export function performAction(
         return { id: bid };
       }
       case "booking.manual": {
-        const pro = professionalFor(user);
+        const pro = await professionalFor(user);
         const d = z
           .object({
             clientId: uid,
@@ -352,24 +368,28 @@ export function performAction(
           })
           .parse(input);
         assert(
-          one("SELECT id FROM own_clients WHERE id=? AND professional_id=?", d.clientId, pro.id),
+          await one(
+            "SELECT id FROM own_clients WHERE id=? AND professional_id=?",
+            d.clientId,
+            pro.id,
+          ),
           "Cliente no encontrado.",
           404,
         );
-        const service = one<Service>(
+        const service = await one<Service>(
           "SELECT * FROM services WHERE id=? AND professional_id=? AND active=1",
           d.serviceId,
           pro.id,
         );
         assert(service, "Servicio no encontrado.", 404);
         assert(
-          slotsForDate(pro.id, service.id, madridDate(d.startsAt)).includes(d.startsAt),
+          (await slotsForDate(pro.id, service.id, madridDate(d.startsAt))).includes(d.startsAt),
           "El horario ya no está disponible.",
           409,
         );
         const bid = id(),
           end = d.startsAt + service.duration * 60_000;
-        run(
+        await run(
           "INSERT INTO bookings(id,professional_id,own_client_id,service_id,starts_at,ends_at,busy_until,status,source,commission_bps,title,notes,created_at) VALUES (?,?,?,?,?,?,?,'confirmed','own',0,?,?,?)",
           bid,
           pro.id,
@@ -382,8 +402,15 @@ export function performAction(
           d.notes,
           Date.now(),
         );
-        history(user, "booking", bid, null, "confirmed", "Cita manual · sin comisión de captación");
-        notify(user.id, null, "Cita de cliente propio añadida a la agenda.");
+        await history(
+          user,
+          "booking",
+          bid,
+          null,
+          "confirmed",
+          "Cita manual · sin comisión de captación",
+        );
+        await notify(user.id, null, "Cita de cliente propio añadida a la agenda.");
         return { id: bid };
       }
       case "booking.status": {
@@ -394,9 +421,12 @@ export function performAction(
             reason: text(0, 1000).default(""),
           })
           .parse(input);
-        const b = one<Booking>("SELECT * FROM bookings WHERE id=?", d.bookingId);
+        const b = await one<Booking>("SELECT * FROM bookings WHERE id=?", d.bookingId);
         assert(b, "Reserva no encontrada.", 404);
-        const pro = one<Professional>("SELECT * FROM professionals WHERE id=?", b.professional_id)!;
+        const pro = (await one<Professional>(
+          "SELECT * FROM professionals WHERE id=?",
+          b.professional_id,
+        ))!;
         const isPro = user.id === pro.user_id;
         assert(isPro || user.id === b.client_id, "No tienes acceso a esta reserva.", 403);
         assert(!terminal.includes(b.status), "La reserva ya está cerrada.", 409);
@@ -425,17 +455,23 @@ export function performAction(
             409,
           );
         }
-        run(
+        await run(
           "UPDATE bookings SET status=?,cancellation_reason=? WHERE id=?",
           d.status,
           d.status === "cancelled" ? d.reason : null,
           b.id,
         );
-        history(user, "booking", b.id, b.status, d.status, d.reason);
+        await history(user, "booking", b.id, b.status, d.status, d.reason);
         if (d.status === "completed")
-          run("INSERT INTO completed_jobs VALUES (?,?,?,?)", id(), b.id, d.reason, Date.now());
+          await run(
+            "INSERT INTO completed_jobs VALUES (?,?,?,?)",
+            id(),
+            b.id,
+            d.reason,
+            Date.now(),
+          );
         if (b.request_id) {
-          updateRequest(
+          await updateRequest(
             user,
             b.request_id,
             d.status === "completed"
@@ -446,7 +482,7 @@ export function performAction(
             d.reason,
           );
           for (const recipient of [pro.user_id, b.client_id].filter(Boolean))
-            notify(
+            await notify(
               recipient!,
               b.request_id,
               d.status === "cancelled"
@@ -456,7 +492,7 @@ export function performAction(
                   : "Cita confirmada por el profesional.",
             );
         } else
-          notify(
+          await notify(
             user.id,
             null,
             d.status === "cancelled"
@@ -466,19 +502,19 @@ export function performAction(
         return {};
       }
       case "booking.collection": {
-        const pro = professionalFor(user);
+        const pro = await professionalFor(user);
         const d = z
           .object({ bookingId: uid, status: z.enum(["unrecorded", "pending", "recorded"]) })
           .parse(input);
-        const b = one<Booking>(
+        const b = await one<Booking>(
           "SELECT * FROM bookings WHERE id=? AND professional_id=?",
           d.bookingId,
           pro.id,
         );
         assert(b, "Reserva no encontrada.", 404);
         assert(b.status === "completed", "Anota el cobro después de finalizar el trabajo.", 409);
-        run("UPDATE bookings SET collection_status=? WHERE id=?", d.status, b.id);
-        history(
+        await run("UPDATE bookings SET collection_status=? WHERE id=?", d.status, b.id);
+        await history(
           user,
           "booking",
           b.id,
@@ -489,7 +525,7 @@ export function performAction(
         return {};
       }
       case "profile.save": {
-        const pro = professionalFor(user);
+        const pro = await professionalFor(user);
         const d = z
           .object({
             name: text(2, 100),
@@ -502,13 +538,13 @@ export function performAction(
           .parse(input);
         assert(
           d.remote ||
-            !one(
+            !(await one(
               "SELECT id FROM services WHERE professional_id=? AND mode='remote' AND active=1",
               pro.id,
-            ),
+            )),
           "Retira primero tus servicios remotos antes de desactivar esta modalidad.",
         );
-        run(
+        await run(
           "UPDATE professionals SET name=?,specialty=?,bio=?,experience=?,remote=? WHERE id=?",
           d.name,
           d.specialty,
@@ -517,13 +553,13 @@ export function performAction(
           Number(d.remote),
           pro.id,
         );
-        run("DELETE FROM coverage_areas WHERE professional_id=?", pro.id);
+        await run("DELETE FROM coverage_areas WHERE professional_id=?", pro.id);
         for (const name of [...new Set(d.zones)])
-          run("INSERT INTO coverage_areas VALUES (?,?,?)", id(), pro.id, name);
+          await run("INSERT INTO coverage_areas VALUES (?,?,?)", id(), pro.id, name);
         return {};
       }
       case "service.save": {
-        const pro = professionalFor(user);
+        const pro = await professionalFor(user);
         const d = z
           .object({
             id: uid.optional(),
@@ -546,12 +582,12 @@ export function performAction(
         );
         if (d.id)
           assert(
-            one("SELECT id FROM services WHERE id=? AND professional_id=?", d.id, pro.id),
+            await one("SELECT id FROM services WHERE id=? AND professional_id=?", d.id, pro.id),
             "Servicio no encontrado.",
             404,
           );
         const sid = d.id || id();
-        run(
+        await run(
           "INSERT INTO services VALUES (?,?,?,?,?,?,?,?,?,1) ON CONFLICT(id) DO UPDATE SET name=excluded.name,description=excluded.description,price_cents=excluded.price_cents,price_type=excluded.price_type,duration=excluded.duration,mode=excluded.mode,requirements=excluded.requirements",
           sid,
           pro.id,
@@ -566,9 +602,9 @@ export function performAction(
         return { id: sid };
       }
       case "service.archive": {
-        const pro = professionalFor(user);
+        const pro = await professionalFor(user);
         const d = z.object({ id: uid }).parse(input);
-        const result = run(
+        const result = await run(
           "UPDATE services SET active=0 WHERE id=? AND professional_id=?",
           d.id,
           pro.id,
@@ -577,18 +613,18 @@ export function performAction(
         return {};
       }
       case "portfolio.save": {
-        const pro = professionalFor(user);
+        const pro = await professionalFor(user);
         const d = z
           .object({ id: uid.optional(), title: text(3, 140), description: text(15, 2000) })
           .parse(input);
         if (d.id)
           assert(
-            one("SELECT id FROM portfolio WHERE id=? AND professional_id=?", d.id, pro.id),
+            await one("SELECT id FROM portfolio WHERE id=? AND professional_id=?", d.id, pro.id),
             "Trabajo no encontrado.",
             404,
           );
         const itemId = d.id || id();
-        run(
+        await run(
           "INSERT INTO portfolio VALUES (?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET title=excluded.title,description=excluded.description",
           itemId,
           pro.id,
@@ -599,17 +635,18 @@ export function performAction(
         return { id: itemId };
       }
       case "portfolio.delete": {
-        const pro = professionalFor(user);
+        const pro = await professionalFor(user);
         const d = z.object({ id: uid }).parse(input);
         assert(
-          run("DELETE FROM portfolio WHERE id=? AND professional_id=?", d.id, pro.id).changes,
+          (await run("DELETE FROM portfolio WHERE id=? AND professional_id=?", d.id, pro.id))
+            .changes,
           "Trabajo no encontrado.",
           404,
         );
         return {};
       }
       case "schedule.save": {
-        const pro = professionalFor(user);
+        const pro = await professionalFor(user);
         const d = z
           .object({
             min_notice: z.number().int().min(0).max(10080),
@@ -641,7 +678,7 @@ export function performAction(
             "Hay turnos semanales solapados.",
           );
         }
-        run(
+        await run(
           "UPDATE professionals SET min_notice=?,gap=?,cancel_hours=?,auto_confirm=? WHERE id=?",
           d.min_notice,
           d.gap,
@@ -649,9 +686,9 @@ export function performAction(
           Number(d.auto_confirm),
           pro.id,
         );
-        run("DELETE FROM availability WHERE professional_id=?", pro.id);
+        await run("DELETE FROM availability WHERE professional_id=?", pro.id);
         for (const s of d.shifts)
-          run(
+          await run(
             "INSERT INTO availability VALUES (?,?,?,?,?)",
             id(),
             pro.id,
@@ -659,7 +696,7 @@ export function performAction(
             s.start_minute,
             s.end_minute,
           );
-        notify(
+        await notify(
           user.id,
           null,
           "Disponibilidad actualizada. Las citas existentes conservan su horario y su descanso reservado.",
@@ -667,7 +704,7 @@ export function performAction(
         return {};
       }
       case "exception.create": {
-        const pro = professionalFor(user);
+        const pro = await professionalFor(user);
         const d = z
           .object({
             startsAt: z.number().int().positive(),
@@ -677,17 +714,17 @@ export function performAction(
           .parse(input);
         assert(d.endsAt > d.startsAt, "La fecha final debe ser posterior a la inicial.");
         assert(
-          !one(
+          !(await one(
             "SELECT id FROM bookings WHERE professional_id=? AND status IN ('pending','confirmed') AND starts_at<? AND busy_until>?",
             pro.id,
             d.endsAt,
             d.startsAt,
-          ),
+          )),
           "El bloqueo coincide con una cita. Gestiona esa reserva antes de bloquear el horario.",
           409,
         );
         const eid = id();
-        run(
+        await run(
           "INSERT INTO availability_exceptions VALUES (?,?,?,?,?)",
           eid,
           pro.id,
@@ -698,18 +735,23 @@ export function performAction(
         return { id: eid };
       }
       case "exception.delete": {
-        const pro = professionalFor(user);
+        const pro = await professionalFor(user);
         const d = z.object({ id: uid }).parse(input);
         assert(
-          run("DELETE FROM availability_exceptions WHERE id=? AND professional_id=?", d.id, pro.id)
-            .changes,
+          (
+            await run(
+              "DELETE FROM availability_exceptions WHERE id=? AND professional_id=?",
+              d.id,
+              pro.id,
+            )
+          ).changes,
           "Bloqueo no encontrado.",
           404,
         );
         return {};
       }
       case "client.save": {
-        const pro = professionalFor(user);
+        const pro = await professionalFor(user);
         const d = z
           .object({
             id: uid.optional(),
@@ -721,12 +763,12 @@ export function performAction(
           .parse(input);
         if (d.id)
           assert(
-            one("SELECT id FROM own_clients WHERE id=? AND professional_id=?", d.id, pro.id),
+            await one("SELECT id FROM own_clients WHERE id=? AND professional_id=?", d.id, pro.id),
             "Cliente no encontrado.",
             404,
           );
         const cid = d.id || id();
-        run(
+        await run(
           "INSERT INTO own_clients VALUES (?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name,email=excluded.email,phone=excluded.phone,notes=excluded.notes",
           cid,
           pro.id,
@@ -742,14 +784,16 @@ export function performAction(
         const d = z
           .object({ requestId: uid, title: text(5, 140), body: text(15, 5000) })
           .parse(input);
-        const { request, pro } = accessibleRequest(user, d.requestId);
+        const { request, pro } = await accessibleRequest(user, d.requestId);
         assert(
-          one("SELECT id FROM quotes WHERE request_id=? AND status='accepted'", request.id) ||
-            one("SELECT id FROM bookings WHERE request_id=?", request.id),
+          (await one(
+            "SELECT id FROM quotes WHERE request_id=? AND status='accepted'",
+            request.id,
+          )) || (await one("SELECT id FROM bookings WHERE request_id=?", request.id)),
           "Las incidencias deben estar vinculadas a una contratación. Para consultas, utiliza los mensajes.",
         );
         const iid = id();
-        run(
+        await run(
           "INSERT INTO incidents VALUES (?,?,?,?,?,?)",
           iid,
           request.id,
@@ -758,7 +802,7 @@ export function performAction(
           "open",
           Date.now(),
         );
-        run(
+        await run(
           "INSERT INTO incident_responses VALUES (?,?,?,?,?)",
           id(),
           iid,
@@ -766,28 +810,28 @@ export function performAction(
           d.body,
           Date.now(),
         );
-        history(user, "incident", iid, null, "open", d.title);
-        notify(
+        await history(user, "incident", iid, null, "open", d.title);
+        await notify(
           user.id === request.client_id ? pro.user_id : request.client_id,
           request.id,
           "Se ha abierto una incidencia sobre esta contratación.",
         );
-        for (const admin of all<{ id: string }>(
+        for (const admin of await all<{ id: string }>(
           "SELECT id FROM users WHERE role='admin' AND disabled=0",
         ))
-          notify(admin.id, request.id, "Nueva incidencia pendiente de revisión.");
+          await notify(admin.id, request.id, "Nueva incidencia pendiente de revisión.");
         return { id: iid };
       }
       case "incident.reply": {
         const d = z.object({ incidentId: uid, body: text(5, 5000) }).parse(input);
-        const inc = one<{ id: string; request_id: string; status: string }>(
+        const inc = await one<{ id: string; request_id: string; status: string }>(
           "SELECT * FROM incidents WHERE id=?",
           d.incidentId,
         );
         assert(inc, "Incidencia no encontrada.", 404);
         assert(inc.status !== "closed", "La incidencia está cerrada.", 409);
-        if (user.role !== "admin") accessibleRequest(user, inc.request_id);
-        run(
+        if (user.role !== "admin") await accessibleRequest(user, inc.request_id);
+        await run(
           "INSERT INTO incident_responses VALUES (?,?,?,?,?)",
           id(),
           inc.id,
@@ -795,13 +839,13 @@ export function performAction(
           d.body,
           Date.now(),
         );
-        const r = one<{ client_id: string; user_id: string }>(
+        const r = (await one<{ client_id: string; user_id: string }>(
           "SELECT r.client_id,p.user_id FROM requests r JOIN professionals p ON p.id=r.professional_id WHERE r.id=?",
           inc.request_id,
-        )!;
+        ))!;
         for (const recipient of [r.client_id, r.user_id])
           if (recipient !== user.id)
-            notify(recipient, inc.request_id, "Hay una nueva respuesta en la incidencia.");
+            await notify(recipient, inc.request_id, "Hay una nueva respuesta en la incidencia.");
         return {};
       }
       case "incident.status": {
@@ -809,7 +853,7 @@ export function performAction(
         const d = z
           .object({ incidentId: uid, status: z.enum(["reviewing", "closed"]), note: text(5, 2000) })
           .parse(input);
-        const inc = one<{ id: string; status: string; request_id: string }>(
+        const inc = await one<{ id: string; status: string; request_id: string }>(
           "SELECT * FROM incidents WHERE id=?",
           d.incidentId,
         );
@@ -819,8 +863,8 @@ export function performAction(
           "La incidencia ya tiene ese estado o está cerrada.",
           409,
         );
-        run("UPDATE incidents SET status=? WHERE id=?", d.status, inc.id);
-        run(
+        await run("UPDATE incidents SET status=? WHERE id=?", d.status, inc.id);
+        await run(
           "INSERT INTO incident_responses VALUES (?,?,?,?,?)",
           id(),
           inc.id,
@@ -828,13 +872,13 @@ export function performAction(
           d.note,
           Date.now(),
         );
-        history(user, "incident", inc.id, inc.status, d.status, d.note);
-        const r = one<{ client_id: string; user_id: string }>(
+        await history(user, "incident", inc.id, inc.status, d.status, d.note);
+        const r = (await one<{ client_id: string; user_id: string }>(
           "SELECT r.client_id,p.user_id FROM requests r JOIN professionals p ON p.id=r.professional_id WHERE r.id=?",
           inc.request_id,
-        )!;
+        ))!;
         for (const recipient of [r.client_id, r.user_id])
-          notify(
+          await notify(
             recipient,
             inc.request_id,
             `Incidencia ${d.status === "closed" ? "cerrada" : "en revisión"}. Consulta la respuesta administrativa.`,
@@ -845,7 +889,7 @@ export function performAction(
         const d = z
           .object({ bookingId: uid, rating: z.number().int().min(1).max(5), body: text(10, 1200) })
           .parse(input);
-        const b = one<Booking>("SELECT * FROM bookings WHERE id=?", d.bookingId);
+        const b = await one<Booking>("SELECT * FROM bookings WHERE id=?", d.bookingId);
         assert(b, "Reserva no encontrada.", 404);
         assert(
           b.client_id === user.id && b.status === "completed",
@@ -853,12 +897,12 @@ export function performAction(
           403,
         );
         assert(
-          !one("SELECT id FROM reviews WHERE booking_id=?", b.id),
+          !(await one("SELECT id FROM reviews WHERE booking_id=?", b.id)),
           "Ya has valorado este trabajo.",
           409,
         );
         const rid = id();
-        run(
+        await run(
           "INSERT INTO reviews VALUES (?,?,?,?,?,?)",
           rid,
           b.id,
@@ -870,7 +914,7 @@ export function performAction(
         return { id: rid };
       }
       case "notifications.read":
-        run(
+        await run(
           "UPDATE notifications SET read_at=? WHERE user_id=? AND read_at IS NULL",
           Date.now(),
           user.id,

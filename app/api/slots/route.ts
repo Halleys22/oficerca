@@ -7,7 +7,7 @@ export async function GET(request: Request) {
     const q = new URL(request.url).searchParams;
     return NextResponse.json(
       {
-        slots: slotsForDate(
+        slots: await slotsForDate(
           q.get("professional") || "",
           q.get("service") || "",
           q.get("date") || "",

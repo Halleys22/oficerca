@@ -21,7 +21,7 @@ export async function POST(request: Request) {
     const s = await session();
     if (data.action === "logout") {
       const user = await currentUser();
-      if (user) run("UPDATE users SET session_version=session_version+1 WHERE id=?", user.id);
+      if (user) await run("UPDATE users SET session_version=session_version+1 WHERE id=?", user.id);
       s.destroy();
       return NextResponse.json({ ok: true });
     }

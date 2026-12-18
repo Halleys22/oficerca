@@ -7,14 +7,14 @@ import type { User } from "../lib/types";
 export const DEMO_PASSWORD = "OficercaDemo!2026";
 export async function seed() {
   database();
-  if (one("SELECT id FROM users WHERE email='cliente@oficerca.test'")) {
+  if (await one("SELECT id FROM users WHERE email='cliente@oficerca.test'")) {
     console.log("Datos demo existentes; no se modifican.");
     return;
   }
   if (process.env.NODE_ENV === "production")
     throw new Error("Los datos de demostración no se generan en producción.");
   const hash = await bcrypt.hash(DEMO_PASSWORD, 12);
-  transaction(() => {
+  await transaction(async () => {
     const now = Date.now();
     const users = [
       { id: id(), name: "Lucía Martín", email: "cliente@oficerca.test", role: "client" },
@@ -25,7 +25,7 @@ export async function seed() {
       { id: id(), name: "María Vega", email: "maria@oficerca.test", role: "pro" },
     ];
     for (const u of users)
-      run(
+      await run(
         "INSERT INTO users(id,name,email,password_hash,role,is_demo,created_at) VALUES (?,?,?,?,?,1,?)",
         u.id,
         u.name,
@@ -94,7 +94,7 @@ export async function seed() {
     ];
     for (const p of profiles) {
       const pid = id();
-      run(
+      await run(
         "INSERT INTO professionals(id,user_id,slug,name,specialty,bio,experience,remote,auto_confirm,is_demo) VALUES (?,?,?,?,?,?,?,?,?,1)",
         pid,
         p.uid,
@@ -106,9 +106,10 @@ export async function seed() {
         p.remote,
         p.auto,
       );
-      for (const zone of p.zones) run("INSERT INTO coverage_areas VALUES (?,?,?)", id(), pid, zone);
+      for (const zone of p.zones)
+        await run("INSERT INTO coverage_areas VALUES (?,?,?)", id(), pid, zone);
       for (let day = 1; day <= 5; day++)
-        run("INSERT INTO availability VALUES (?,?,?,?,?)", id(), pid, day, p.start, p.end);
+        await run("INSERT INTO availability VALUES (?,?,?,?,?)", id(), pid, day, p.start, p.end);
       const services = [
         {
           name: "Visita de diagnóstico",
@@ -149,7 +150,7 @@ export async function seed() {
           mode: "remote",
         });
       for (const s of services)
-        run(
+        await run(
           "INSERT INTO services VALUES (?,?,?,?,?,?,?,?,?,1)",
           id(),
           pid,
@@ -161,7 +162,7 @@ export async function seed() {
           s.mode,
           "Describe el problema y envía una fotografía si puedes.",
         );
-      run(
+      await run(
         "INSERT INTO portfolio VALUES (?,?,?,?,1)",
         id(),
         pid,
@@ -170,40 +171,48 @@ export async function seed() {
       );
     }
   });
-  const customer = one<User>("SELECT * FROM users WHERE email='cliente@oficerca.test'")!;
-  const proUser = one<User>("SELECT * FROM users WHERE email='profesional@oficerca.test'")!;
-  const professional = one<{ id: string }>(
+  const customer = (await one<User>("SELECT * FROM users WHERE email='cliente@oficerca.test'"))!;
+  const proUser = (await one<User>("SELECT * FROM users WHERE email='profesional@oficerca.test'"))!;
+  const professional = (await one<{ id: string }>(
     "SELECT id FROM professionals WHERE user_id=?",
     proUser.id,
-  )!;
-  const rid = performAction(customer, "request.create", {
-    professionalId: professional.id,
-    title: "El grifo de la cocina no deja de gotear",
-    description:
-      "Desde hace unos días el grifo gotea incluso cuando lo cierro del todo. Me gustaría saber si se puede reparar o conviene cambiarlo.",
-    symptoms: ["Goteo o fuga"],
-    mode: "onsite",
-  }).id!;
-  performAction(proUser, "message.send", {
+  ))!;
+  const rid = (
+    await performAction(customer, "request.create", {
+      professionalId: professional.id,
+      title: "El grifo de la cocina no deja de gotear",
+      description:
+        "Desde hace unos días el grifo gotea incluso cuando lo cierro del todo. Me gustaría saber si se puede reparar o conviene cambiarlo.",
+      symptoms: ["Goteo o fuga"],
+      mode: "onsite",
+    })
+  ).id!;
+  await performAction(proUser, "message.send", {
     requestId: rid,
     body: "Hola, Lucía. Por lo que cuentas conviene revisar el cartucho del grifo. Te envío un presupuesto de visita y revisión; si hacen falta piezas, lo hablamos antes de cambiarlas.",
   });
-  const qid = performAction(proUser, "quote.create", {
-    requestId: rid,
-    notes:
-      "Precio total, impuestos incluidos. No incluye recambios; cualquier cambio se presupuestará antes de reservar de nuevo.",
-    lines: [{ description: "Visita y revisión de grifería", quantity: 1, unit_cents: 3500 }],
-  }).id!;
-  performAction(customer, "quote.decide", { quoteId: qid, decision: "accepted" });
-  const cid = performAction(proUser, "client.save", {
-    name: "Carmen López · demo",
-    phone: "",
-    email: "",
-    notes: "Cliente ficticio aportado por el profesional. Prefiere citas por la mañana.",
-  }).id!;
-  const service = all<{ id: string; duration: number }>(
-    "SELECT id,duration FROM services WHERE professional_id=? AND active=1",
-    professional.id,
+  const qid = (
+    await performAction(proUser, "quote.create", {
+      requestId: rid,
+      notes:
+        "Precio total, impuestos incluidos. No incluye recambios; cualquier cambio se presupuestará antes de reservar de nuevo.",
+      lines: [{ description: "Visita y revisión de grifería", quantity: 1, unit_cents: 3500 }],
+    })
+  ).id!;
+  await performAction(customer, "quote.decide", { quoteId: qid, decision: "accepted" });
+  const cid = (
+    await performAction(proUser, "client.save", {
+      name: "Carmen López · demo",
+      phone: "",
+      email: "",
+      notes: "Cliente ficticio aportado por el profesional. Prefiere citas por la mañana.",
+    })
+  ).id!;
+  const service = (
+    await all<{ id: string; duration: number }>(
+      "SELECT id,duration FROM services WHERE professional_id=? AND active=1",
+      professional.id,
+    )
   )[0];
   let date = addDays(madridDate(), 1);
   while (
@@ -211,28 +220,30 @@ export async function seed() {
     new Date(date + "T12:00:00Z").getUTCDay() === 6
   )
     date = addDays(date, 1);
-  performAction(proUser, "booking.manual", {
+  await performAction(proUser, "booking.manual", {
     clientId: cid,
     serviceId: service.id,
     startsAt: wallInstant(date, 600),
     notes: "Revisión preventiva · cita ficticia de demostración",
   });
-  performAction(customer, "booking.create", {
+  await performAction(customer, "booking.create", {
     requestId: rid,
     serviceId: service.id,
     startsAt: wallInstant(date, 720),
   });
-  const rid2 = performAction(customer, "request.create", {
-    professionalId: professional.id,
-    title: "La cisterna tarda mucho en llenarse",
-    description:
-      "La cisterna del baño tarda varios minutos en llenarse y hace un ruido constante. Puedo enviar fotografías de la tapa y del mecanismo.",
-    symptoms: ["Ruido extraño", "Falta de presión"],
-    mode: "onsite",
-  }).id!;
-  performAction(customer, "message.send", {
+  const rid2 = (
+    await performAction(customer, "request.create", {
+      professionalId: professional.id,
+      title: "La cisterna tarda mucho en llenarse",
+      description:
+        "La cisterna del baño tarda varios minutos en llenarse y hace un ruido constante. Puedo enviar fotografías de la tapa y del mecanismo.",
+      symptoms: ["Ruido extraño", "Falta de presión"],
+      mode: "onsite",
+    })
+  ).id!;
+  await performAction(customer, "message.send", {
     requestId: rid2,
     body: "Hola, ¿necesitas una fotografía del mecanismo interior o del modelo del sanitario?",
   });
-  console.log("Datos ficticios cargados. Contraseña local de demostración: " + DEMO_PASSWORD);
+  console.log("Datos ficticios cargados.");
 }

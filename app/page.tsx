@@ -1,319 +1,433 @@
 import Link from "next/link";
 import {
-  ArrowRight,
-  ArrowUpRight,
-  CalendarDays,
-  Check,
-  ChevronDown,
-  Droplets,
-  MapPin,
-  MessageCircle,
   Search,
-  ShieldCheck,
+  MapPin,
+  ArrowRight,
   Sparkles,
+  ArrowUpRight,
+  Check,
+  House,
+  Droplets,
+  Clock,
+  MessageCircle,
+  FileCheck,
+  CalendarDays,
+  CircleCheck,
+  Lightbulb,
+  Hammer,
+  Paintbrush,
+  Sofa,
+  Camera,
+  Plus,
   Wrench,
+  Star,
+  ChevronDown,
+  ShieldCheck,
 } from "lucide-react";
 import { publicProfessionals } from "@/lib/queries";
 import { ProfessionalCard } from "@/components/professionals";
 
-function HomeIllustration() {
+export default async function Home() {
+  const pros = (await publicProfessionals()).slice(0, 3);
   return (
-    <div className="hero-art" aria-label="Ilustración de un hogar cuidado">
-      <svg viewBox="0 0 600 580" role="img" aria-label="Un baño luminoso con grifo y plantas">
-        <defs>
-          <pattern id="tiles" width="62" height="62" patternUnits="userSpaceOnUse">
-            <rect width="62" height="62" fill="#e9ede5" />
-            <path d="M62 0H0V62" fill="none" stroke="#cbd5c6" strokeWidth="1" />
-          </pattern>
-          <linearGradient id="mirror" x1="0" y1="0" x2="1" y2="1">
-            <stop stopColor="#d4e4dc" />
-            <stop offset="1" stopColor="#f6faf4" />
-          </linearGradient>
-        </defs>
-        <path d="M94 518V233C94 113 178 38 300 38S506 113 506 233V518Z" fill="url(#tiles)" />
-        <path
-          d="M178 294V186a95 95 0 0 1 190 0v108Z"
-          fill="url(#mirror)"
-          stroke="#647b64"
-          strokeWidth="9"
-        />
-        <path d="m195 259 118-130M211 280l125-140" stroke="white" strokeWidth="11" opacity=".5" />
-        <rect x="141" y="350" width="287" height="153" rx="6" fill="#b9a382" />
-        <path d="M285 355v148M151 431h267" stroke="#978665" strokeWidth="2" />
-        <path d="M267 375v36M302 375v36" stroke="#465c46" strokeWidth="4" strokeLinecap="round" />
-        <path d="M128 335h312l-13 34H141Z" fill="#f8f7ef" />
-        <ellipse cx="281" cy="337" rx="81" ry="18" fill="#d6ddcf" />
-        <path
-          d="M277 322v-39c0-31 42-30 42-1v10"
-          fill="none"
-          stroke="#657d6b"
-          strokeWidth="12"
-          strokeLinecap="round"
-        />
-        <path d="M318 298v21" stroke="#86bdb4" strokeWidth="3" strokeDasharray="4 5" />
-        <path
-          d="M455 459c-23-46-20-82 1-132M455 417c-47-13-59-40-46-64 28 9 40 31 46 64M456 389c30-11 48-32 36-54-28 10-37 28-36 54M459 354c-24-23-23-48-9-62 22 16 21 40 9 62"
-          fill="#527959"
-        />
-        <path d="M430 443h52l-8 60h-37Z" fill="#e1b294" />
-        <rect x="120" y="499" width="358" height="10" rx="5" fill="#d0d7c8" />
-        <path d="M166 505v18M407 505v18" stroke="#8d826a" strokeWidth="9" />
-        <circle cx="412" cy="143" r="22" fill="#edc09c" />
-        <path d="M412 125v36m-18-18h36" stroke="#fff6e7" strokeWidth="2" />
-      </svg>
-      <div className="art-note art-note-top">
-        <span className="note-icon">
-          <Wrench size={18} />
-        </span>
-        <div>
-          <strong>¿Un grifo que gotea?</strong>
-          <small>Hay alguien cerca que sabe ayudar.</small>
-        </div>
-      </div>
-      <div className="art-note art-note-bottom">
-        <span className="live-dot" />
-        <span>
-          Primero lo hablamos.
-          <br />
-          <strong>Después, lo arreglamos.</strong>
-        </span>
-        <MessageCircle size={23} />
-      </div>
-      <span className="art-label">MENOS VUELTAS. MÁS SOLUCIONES.</span>
-    </div>
-  );
-}
-export default function Home() {
-  const pros = publicProfessionals().slice(0, 3);
-  return (
-    <>
-      <section className="hero container">
-        <div className="hero-copy">
-          <span className="eyebrow">
-            <span className="live-dot" /> TU BARRIO. TU CASA. TU TRANQUILIDAD.
-          </span>
+    <div className="of-home">
+      <section className="of-hero container">
+        <div className="of-copy">
+          <div className="of-kicker">
+            <span className="of-dot"></span> TU HOGAR, EN BUENAS MANOS
+          </div>
           <h1>
-            No tienes que
+            Lo que necesitas.
+            <br />A quien necesitas.
             <br />
-            saber qué pasa.
-            <br />
-            <em>Solo a quién llamar.</em>
+            <em>Más cerca.</em>
           </h1>
           <p>
-            Ese goteo, ese ruido, ese «esto antes no hacía eso». Cuéntanos qué ocurre y encuentra un
-            profesional que te ayude a resolverlo.
+            Encuentra profesionales para tu hogar, explica lo que ocurre y organiza la solución sin
+            perder tiempo ni conversaciones.
           </p>
-          <form className="hero-search" action="/profesionales">
+          <form className="of-search" action="/profesionales">
             <div>
-              <Search size={21} />
-              <input aria-label="Qué necesitas" name="q" placeholder="¿Qué necesitas arreglar?" />
+              <Search size={22} />
+              <input aria-label="Qué necesitas" placeholder="¿Qué necesitas arreglar?" name="q" />
             </div>
-            <span className="search-location">
-              <MapPin size={17} /> Cáceres
+            <span className="of-location">
+              <MapPin size={16} /> Cáceres
             </span>
             <button className="btn primary" type="submit" aria-label="Buscar profesionales">
-              <ArrowRight size={21} />
+              <ArrowRight size={22} />
             </button>
           </form>
-          <Link className="diagnosis-link" href="/solicitar">
-            <Sparkles size={16} /> No sé qué le pasa <ArrowUpRight size={15} />
-          </Link>
-          <div className="hero-trust">
+          <div className="of-hero-actions">
+            <Link className="btn primary" href="/solicitar">
+              <Sparkles size={18} /> No sé qué le pasa <ArrowUpRight size={16} />
+            </Link>
+            <Link className="text-link" href="/para-profesionales">
+              Soy profesional <ArrowUpRight size={16} />
+            </Link>
+          </div>
+          <div className="of-trust">
             <span>
-              <Check size={15} /> Sin compromiso
+              <Check size={16} /> Sin compromiso
             </span>
             <span>
-              <Check size={15} /> Presupuesto antes de reservar
+              <Check size={16} /> Presupuesto antes de reservar
             </span>
           </div>
         </div>
-        <HomeIllustration />
-      </section>
-      <div className="promise-strip">
-        <div className="container">
-          <span>
-            <MessageCircle size={19} /> Habla con quien hará el trabajo
+        <div className="of-stage" aria-label="Ejemplo ilustrativo de cómo funciona OFICERCA">
+          <span className="of-stage-caption">
+            <span className="of-dot"></span> ASÍ FUNCIONA
           </span>
-          <span>
-            <CalendarDays size={19} /> Encuentra un hueco que encaje
-          </span>
-          <span>
-            <ShieldCheck size={19} /> Todo por escrito, en un mismo lugar
-          </span>
-        </div>
-      </div>
-      <section className="section container" id="como-funciona">
-        <div className="section-heading">
-          <div>
-            <span className="eyebrow">DE «¿Y AHORA QUÉ?» A «YA ESTÁ»</span>
-            <h2>
-              Tu casa no viene con manual.
-              <br />
-              Nosotros te lo ponemos fácil.
-            </h2>
+          <div className="of-orbit orbit-a"></div>
+          <div className="of-orbit orbit-b"></div>
+          <div className="of-device">
+            <div className="of-device-top">
+              <span className="of-mini-brand">
+                <House size={18} /> oficerca.
+              </span>
+              <span className="of-pill">Ejemplo de solicitud</span>
+            </div>
+            <div className="of-device-body">
+              <div className="of-device-icon">
+                <Droplets size={27} />
+              </div>
+              <small>ESTADO DE LA SOLICITUD</small>
+              <h3>Un grifo que gotea.</h3>
+              <div className="of-timeline">
+                <div>
+                  <Check size={15} />
+                  <span>Problema descrito</span>
+                </div>
+                <div>
+                  <Check size={15} />
+                  <span>Profesional seleccionado</span>
+                </div>
+                <div className="of-current">
+                  <Clock size={15} />
+                  <span>Propuesta recibida</span>
+                </div>
+              </div>
+              <div className="of-chat">
+                <MessageCircle size={19} />
+                <div>
+                  <strong>Podemos ayudarte.</strong>
+                  <p>Revisamos lo que ocurre y acordamos el siguiente paso.</p>
+                </div>
+              </div>
+              <div className="of-device-bottom">
+                <span>Todo en un mismo lugar.</span>
+                <span>
+                  <ArrowRight size={19} />
+                </span>
+              </div>
+            </div>
           </div>
-          <p>
-            Sin saber de tuberías.
-            <br />
-            Sin explicar lo mismo tres veces.
-          </p>
-        </div>
-        <div className="steps">
-          <article>
-            <span className="step-number">01 /</span>
-            <div className="step-icon">
-              <MessageCircle />
-            </div>
-            <h3>Cuéntanos qué ocurre</h3>
-            <p>
-              Descríbelo con tus palabras y añade una foto. No necesitas conocer el nombre de la
-              pieza.
-            </p>
-          </article>
-          <article>
-            <span className="step-number">02 /</span>
-            <div className="step-icon">
-              <Wrench />
-            </div>
-            <h3>Encuentra tus buenas manos</h3>
-            <p>
-              Compara especialidades y tarifas. Habla con el profesional y recibe una propuesta
-              clara.
-            </p>
-          </article>
-          <article>
-            <span className="step-number">03 /</span>
-            <div className="step-icon">
-              <CalendarDays />
-            </div>
-            <h3>Ponle fecha a la solución</h3>
-            <p>
-              Acepta el presupuesto, reserva un hueco y conserva mensajes, citas y acuerdos juntos.
-            </p>
-          </article>
-        </div>
-      </section>
-      <section className="section section-tint">
-        <div className="container">
-          <div className="section-heading">
+          <div className="of-float of-float-one">
+            <span className="of-float-icon">
+              <FileCheck size={22} />
+            </span>
             <div>
-              <span className="eyebrow">EMPEZAMOS POR LO CERCANO</span>
-              <h2>Fontanería para el día a día.</h2>
-              <p>Descubre cómo se ven los perfiles en nuestra alpha.</p>
+              <small>PRESUPUESTO</small>
+              <strong>Claro, antes de reservar.</strong>
             </div>
-            <Link href="/profesionales" className="text-link">
-              Explorar profesionales <ArrowRight size={18} />
+          </div>
+          <div className="of-float of-float-two">
+            <span className="of-float-icon">
+              <CalendarDays size={22} />
+            </span>
+            <div>
+              <small>TU PRÓXIMA CITA</small>
+              <strong>Todo organizado.</strong>
+            </div>
+            <CircleCheck size={19} />
+          </div>
+          <span className="of-stage-foot">ILUSTRACIÓN DEL FLUJO · DATOS DE EJEMPLO</span>
+        </div>
+      </section>
+      <section className="of-categories container of-reveal">
+        <div className="of-category-head">
+          <div>
+            <span className="of-kicker">TODOS LOS OFICIOS, UNA PLATAFORMA</span>
+            <h2>¿En qué podemos ayudarte?</h2>
+          </div>
+          <span className="of-caption">Alpha disponible: fontanería en Cáceres</span>
+        </div>
+        <div className="of-category-grid">
+          <Link className="of-category of-available" href="/profesionales">
+            <span className="of-category-icon">
+              <Droplets size={28} />
+            </span>
+            <strong>Fontanería</strong>
+            <small>Disponible en la demo</small>
+            <ArrowUpRight size={17} className="of-cat-arrow" />
+          </Link>
+          <div className="of-category">
+            <span className="of-category-icon">
+              <Lightbulb size={28} />
+            </span>
+            <strong>Electricidad</strong>
+            <small>Previsto</small>
+          </div>
+          <div className="of-category">
+            <span className="of-category-icon">
+              <Hammer size={28} />
+            </span>
+            <strong>Carpintería</strong>
+            <small>Previsto</small>
+          </div>
+          <div className="of-category">
+            <span className="of-category-icon">
+              <Paintbrush size={28} />
+            </span>
+            <strong>Pintura</strong>
+            <small>Previsto</small>
+          </div>
+          <div className="of-category">
+            <span className="of-category-icon">
+              <Sparkles size={28} />
+            </span>
+            <strong>Limpieza</strong>
+            <small>Previsto</small>
+          </div>
+          <div className="of-category">
+            <span className="of-category-icon">
+              <Sofa size={28} />
+            </span>
+            <strong>Montaje</strong>
+            <small>Previsto</small>
+          </div>
+        </div>
+      </section>
+      <section id="como-funciona" className="section container of-how">
+        <div className="of-heading of-reveal">
+          <span className="of-kicker">SIN COMPLICACIONES</span>
+          <h2>
+            De «¿y ahora qué?»
+            <br />a <em>«ya está».</em>
+          </h2>
+          <p>Un proceso claro, pensado tanto para ti como para quien va a resolverlo.</p>
+        </div>
+        <div className="of-steps">
+          <article className="of-step of-reveal">
+            <div className="of-step-top">
+              <span className="of-step-icon">
+                <MessageCircle size={27} />
+              </span>
+              <span>01 /</span>
+            </div>
+            <div className="of-step-visual">
+              <div className="of-mini-input">
+                <Camera size={20} /> Añade una fotografía <Plus size={16} />
+              </div>
+              <div className="of-mini-bubble">El grifo pierde agua desde ayer.</div>
+            </div>
+            <h3>Cuéntanos qué ocurre.</h3>
+            <p>Descríbelo con tus palabras. No necesitas conocer el nombre técnico de la pieza.</p>
+            <Link className="text-link" href="/solicitar">
+              Describir mi problema <ArrowRight size={16} />
+            </Link>
+          </article>
+          <article className="of-step of-reveal">
+            <div className="of-step-top">
+              <span className="of-step-icon">
+                <Wrench size={27} />
+              </span>
+              <span>02 /</span>
+            </div>
+            <div className="of-step-visual">
+              <div className="of-mini-profile">
+                <span>
+                  <Wrench size={21} />
+                </span>
+                <div>
+                  <strong>Tu profesional</strong>
+                  <small>Especialidad y tarifa</small>
+                </div>
+                <Star size={19} />
+              </div>
+              <div className="of-mini-bubble">Compara y conversa antes de decidir.</div>
+            </div>
+            <h3>Encuentra buenas manos.</h3>
+            <p>
+              Compara perfiles, tarifas y disponibilidad. Recibe una propuesta clara del
+              profesional.
+            </p>
+            <Link className="text-link" href="/profesionales">
+              Explorar profesionales <ArrowRight size={16} />
+            </Link>
+          </article>
+          <article className="of-step of-reveal">
+            <div className="of-step-top">
+              <span className="of-step-icon">
+                <CalendarDays size={27} />
+              </span>
+              <span>03 /</span>
+            </div>
+            <div className="of-step-visual">
+              <div className="of-mini-calendar">
+                <span>L</span>
+                <span>M</span>
+                <span>X</span>
+                <span>J</span>
+                <span>V</span>
+                <b>23</b>
+                <b className="chosen">24</b>
+                <b>25</b>
+                <b>26</b>
+                <b>27</b>
+              </div>
+              <div className="of-mini-bubble">
+                <CircleCheck size={17} /> Cita confirmada · ejemplo
+              </div>
+            </div>
+            <h3>Ponle fecha a la solución.</h3>
+            <p>Acepta el presupuesto y reserva un hueco. Mensajes, citas y acuerdos, juntos.</p>
+            <Link className="text-link" href="/solicitar">
+              Empezar <ArrowRight size={16} />
+            </Link>
+          </article>
+        </div>
+      </section>
+      <section className="section of-prof-section">
+        <div className="container">
+          <div className="section-heading of-reveal">
+            <div>
+              <span className="of-kicker">EMPEZAMOS POR LO CERCANO</span>
+              <h2>Profesionales de la demo.</h2>
+              <p>Explora cómo funciona la búsqueda de fontanería en Cáceres.</p>
+            </div>
+            <Link className="btn primary" href="/profesionales">
+              Ver profesionales <ArrowRight size={18} />
             </Link>
           </div>
           <p className="demo-note">
-            <span className="demo-tag">DEMO</span> Estos perfiles son ficticios. No representan a
+            <span className="demo-tag">DEMO</span> Perfiles ficticios. No representan a
             profesionales activos.
           </p>
           <div className="professional-grid">
-            {pros.map((p, i) => (
-              <ProfessionalCard key={p.id} professional={p} index={i} />
+            {pros.map((professional, index) => (
+              <ProfessionalCard key={professional.id} professional={professional} index={index} />
             ))}
           </div>
         </div>
       </section>
       <section className="section container">
-        <div className="pro-banner">
+        <div className="of-pro-banner of-reveal">
           <div>
-            <span className="eyebrow">PARA QUIEN SABE HACERLO</span>
+            <span className="of-kicker">TU OFICIO, TU NEGOCIO</span>
             <h2>
-              Tu oficio es tu trabajo.
+              Menos gestión.
               <br />
-              Gestionarlo no debería
-              <br />
-              <em>quitarte el día.</em>
+              Más tiempo para <em>tu trabajo.</em>
             </h2>
             <p>
-              Tus clientes de siempre, tu agenda y tus presupuestos. Un espacio para trabajar con
-              más orden, lleguen de donde lleguen tus clientes.
+              Organiza tus clientes, tus citas, tus servicios y los presupuestos en un mismo
+              espacio.
             </p>
             <Link className="btn cream" href="/para-profesionales">
               Descubre tu espacio profesional <ArrowUpRight size={18} />
             </Link>
           </div>
-          <div className="agenda-preview">
-            <div className="agenda-top">
-              <span>Tu día, bajo control</span>
-              <CalendarDays size={19} />
+          <div className="of-agenda">
+            <div className="of-agenda-header">
+              <strong>Mi agenda</strong>
+              <CalendarDays size={21} />
             </div>
-            <div className="agenda-date">UNA AGENDA QUE TRABAJA CONTIGO</div>
-            <div className="agenda-entry">
+            <small>VISTA ILUSTRATIVA</small>
+            <div className="of-appointment">
               <span>09:00</span>
               <div>
                 <strong>Revisión de grifería</strong>
-                <small>Tu cliente habitual</small>
-                <span className="status status-confirmed">Confirmada</span>
+                <small>Cliente habitual</small>
               </div>
+              <CircleCheck size={20} />
             </div>
-            <div className="agenda-gap">
+            <div className="of-appointment free">
               <span>11:00</span>
-              <span>Un hueco para lo que venga</span>
+              <div>Hueco disponible</div>
+              <Plus size={20} />
             </div>
-            <div className="agenda-entry pale">
+            <div className="of-appointment">
               <span>12:00</span>
               <div>
                 <strong>Visita de diagnóstico</strong>
-                <small>Solicitud desde OFICERCA</small>
+                <small>Solicitud OFICERCA</small>
               </div>
+              <CalendarDays size={20} />
             </div>
-            <p>Ejemplo ilustrativo de agenda</p>
           </div>
         </div>
       </section>
       <section className="section container faq">
-        <div>
-          <span className="eyebrow">LAS COSAS CLARAS</span>
+        <div className="of-reveal">
+          <span className="of-kicker">LAS COSAS CLARAS</span>
           <h2>Antes de empezar.</h2>
-          <p>Estamos construyendo OFICERCA paso a paso, empezando por Cáceres.</p>
+          <p>OFICERCA es una alpha de demostración.</p>
         </div>
-        <div>
-          {[
-            [
-              "¿Y si no sé cuál es el problema?",
-              "Ese es un buen punto de partida. Describe lo que notas, elige algunos síntomas y añade fotografías. El profesional decidirá si necesita una visita antes de presupuestar.",
-            ],
-            [
-              "¿Puedo contratar a estos profesionales?",
-              "Esta alpha funciona en local con perfiles ficticios identificados como demo. Puedes recorrer todos los pasos, pero no se contratan servicios reales ni se procesan pagos.",
-            ],
-            [
-              "¿Tengo que registrarme para buscar?",
-              "Puedes explorar y comparar perfiles sin cuenta y sin dar tu dirección exacta. Necesitas una cuenta para enviar solicitudes y conversar en privado.",
-            ],
-            [
-              "¿También sirve para mis clientes de siempre?",
-              "Sí. Como profesional puedes registrar tus propios clientes, añadir sus citas y gestionar su historial. No se les asigna comisión de captación.",
-            ],
-            [
-              "¿Atendéis emergencias?",
-              "La alpha se centra en fontanería doméstica no urgente. OFICERCA no es un servicio de emergencias ni garantiza respuesta inmediata.",
-            ],
-          ].map(([q, a]) => (
-            <details key={q}>
-              <summary>
-                {q}
-                <ChevronDown size={18} />
-              </summary>
-              <p>{a}</p>
-            </details>
-          ))}
+        <div className="of-reveal">
+          <details>
+            <summary>
+              ¿Y si no sé cuál es el problema?
+              <ChevronDown size={18} />
+            </summary>
+            <p>
+              Describe lo que notas, elige síntomas y añade fotografías. El profesional decide si
+              necesita una visita antes de presupuestar.
+            </p>
+          </details>
+          <details>
+            <summary>
+              ¿Puedo contratar a estos profesionales?
+              <ChevronDown size={18} />
+            </summary>
+            <p>
+              Los perfiles son ficticios. Puedes explorar los pasos de la demo, pero no se contratan
+              servicios reales ni se procesan pagos.
+            </p>
+          </details>
+          <details>
+            <summary>
+              ¿Tengo que registrarme para buscar?
+              <ChevronDown size={18} />
+            </summary>
+            <p>
+              Puedes explorar y comparar perfiles sin cuenta. Necesitas una cuenta para enviar
+              solicitudes y conversar en privado.
+            </p>
+          </details>
+          <details>
+            <summary>
+              ¿También sirve para mis clientes de siempre?
+              <ChevronDown size={18} />
+            </summary>
+            <p>
+              Como profesional puedes registrar tus clientes, añadir citas y gestionar su historial.
+              No se les asigna comisión de captación.
+            </p>
+          </details>
+          <details>
+            <summary>
+              ¿Atendéis emergencias?
+              <ChevronDown size={18} />
+            </summary>
+            <p>
+              La alpha se centra en fontanería doméstica no urgente. No es un servicio de
+              emergencias ni garantiza respuesta inmediata.
+            </p>
+          </details>
         </div>
       </section>
-      <section className="last-cta container">
-        <Droplets size={30} />
-        <h2>
-          Lo que te preocupa en casa,
-          <br />
-          empieza a resolverse aquí.
-        </h2>
-        <Link className="btn primary" href="/solicitar">
-          Cuéntanos qué ocurre <ArrowRight size={18} />
-        </Link>
+      <section className="container section">
+        <div className="of-final of-reveal">
+          <ShieldCheck size={38} />
+          <h2>Tu problema, en buenas manos.</h2>
+          <p>El primer paso es contar qué ocurre.</p>
+          <Link className="btn primary" href="/solicitar">
+            Cuéntanos qué ocurre <ArrowRight size={18} />
+          </Link>
+        </div>
       </section>
-    </>
+    </div>
   );
 }

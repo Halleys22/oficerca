@@ -43,12 +43,12 @@ export function localInputInstant(input: string) {
     throw new Error("Esta hora no existe o es ambigua por el cambio de horario. Elige otra hora.");
   }
 }
-export function slotsForDate(
+export async function slotsForDate(
   proId: string,
   serviceId: string,
   date: string,
   now = Date.now(),
-): number[] {
+): Promise<number[]> {
   assert(/^\d{4}-\d{2}-\d{2}$/.test(date), "Fecha no válida.");
   let day: Temporal.PlainDate;
   try {
@@ -61,25 +61,25 @@ export function slotsForDate(
       Temporal.PlainDate.compare(day, addDays(madridDate(now), 90)) <= 0,
     "Elige una fecha dentro de los próximos 90 días.",
   );
-  const pro = one<Professional>("SELECT * FROM professionals WHERE id=?", proId);
-  const service = one<Service>(
+  const pro = await one<Professional>("SELECT * FROM professionals WHERE id=?", proId);
+  const service = await one<Service>(
     "SELECT * FROM services WHERE id=? AND professional_id=? AND active=1",
     serviceId,
     proId,
   );
   assert(pro && service, "Servicio no disponible.", 404);
-  const schedule = all<Schedule>(
+  const schedule = await all<Schedule>(
     "SELECT * FROM availability WHERE professional_id=? AND weekday=? ORDER BY start_minute",
     proId,
     day.dayOfWeek,
   );
-  const busy = all<Booking>(
+  const busy = await all<Booking>(
     "SELECT * FROM bookings WHERE professional_id=? AND status IN ('pending','confirmed') AND busy_until>? AND starts_at<?",
     proId,
     wallInstant(date, 0),
     wallInstant(date, 1440),
   );
-  const exceptions = all<Exception>(
+  const exceptions = await all<Exception>(
     "SELECT * FROM availability_exceptions WHERE professional_id=? AND ends_at>? AND starts_at<?",
     proId,
     wallInstant(date, 0),

@@ -2,7 +2,7 @@ import { spawn } from "node:child_process";
 import { seed } from "./seed-data";
 await seed();
 await new Promise<void>((resolve, reject) => {
-  const build = spawn(process.execPath, ["node_modules/next/dist/bin/next", "build"], {
+  const build = spawn(process.execPath, ["node_modules/next/dist/bin/next", "build", "--webpack"], {
     stdio: "inherit",
     env: process.env,
   });

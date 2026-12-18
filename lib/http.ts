@@ -3,7 +3,10 @@ import { normalizeError } from "./accounts";
 import { assert } from "./errors";
 
 export function checkOrigin(request: Request) {
-  const configured = new URL(process.env.APP_ORIGIN || "http://localhost:3000").origin;
+  const configured = new URL(
+    process.env.APP_ORIGIN ||
+      (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000"),
+  ).origin;
   assert(request.headers.get("origin") === configured, "Origen de la petición no permitido.", 403);
 }
 export async function boundedBody(request: Request, max: number) {

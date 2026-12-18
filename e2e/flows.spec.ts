@@ -43,7 +43,7 @@ test("landing, búsqueda, comparación y diseño responsive", async ({ page }) =
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: /No tienes que/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Lo que necesitas/ })).toBeVisible();
   await noOverflow(page);
   await capture(page, "landing-desktop.png");
   await page.getByRole("textbox", { name: "Qué necesitas" }).fill("grifería");

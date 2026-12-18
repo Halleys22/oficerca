@@ -15,7 +15,7 @@ import { profile } from "@/lib/queries";
 import { initials, money } from "@/lib/format";
 import { SlotPicker } from "@/components/slots";
 export default async function ProfessionalPage({ params }: { params: Promise<{ slug: string }> }) {
-  const data = profile((await params).slug);
+  const data = await profile((await params).slug);
   if (!data) notFound();
   const { professional: p, services, schedule, portfolio, reviews } = data;
   const time = (m: number) =>

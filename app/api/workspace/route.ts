@@ -5,7 +5,7 @@ import { apiError } from "@/lib/http";
 export const dynamic = "force-dynamic";
 export async function GET() {
   try {
-    return NextResponse.json(workspace(await requireUser()), {
+    return NextResponse.json(await workspace(await requireUser()), {
       headers: { "Cache-Control": "private, no-store" },
     });
   } catch (e) {

@@ -13,9 +13,9 @@ it("dos procesos concurrentes compiten por un hueco: solo uno reserva; los datos
   const store = globalThis as unknown as { oficercaDb?: ReturnType<typeof openDatabase> };
   store.oficercaDb = openDatabase(filename);
   try {
-    const f = fixture(),
-      a = f.acceptedRequest(),
-      b = f.acceptedRequest(f.client2),
+    const f = await fixture(),
+      a = await f.acceptedRequest(),
+      b = await f.acceptedRequest(f.client2),
       time = wallInstant(addDays(madridDate(), 2), 600);
     function reserve(uid: string, rid: string) {
       return new Promise<{ ok: boolean; status?: number }>((resolve, reject) => {
@@ -43,7 +43,7 @@ it("dos procesos concurrentes compiten por un hueco: solo uno reserva; los datos
     const results = await Promise.all([reserve(f.client.id, a.rid), reserve(f.client2.id, b.rid)]);
     expect(results.filter((r) => r.ok)).toHaveLength(1);
     expect(results.find((r) => !r.ok)?.status).toBe(409);
-    expect(one<{ n: number }>("SELECT COUNT(*) AS n FROM bookings")?.n).toBe(1);
+    expect((await one<{ n: number }>("SELECT COUNT(*) AS n FROM bookings"))?.n).toBe(1);
     database().close();
     store.oficercaDb = undefined;
     const reopened = openDatabase(filename);

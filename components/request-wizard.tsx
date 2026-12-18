@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import type { Professional } from "@/lib/types";
 import { initials } from "@/lib/format";
+import { uploadPhoto } from "@/lib/photo-upload";
 import { apiAction, Feedback, Field } from "./ui";
 const symptoms = [
   "Goteo o fuga",
@@ -75,14 +76,12 @@ export function RequestWizard({
       }
       const pending = [...files];
       for (const file of pending) {
-        const form = new FormData();
-        form.set("requestId", rid);
-        form.set("file", file);
-        const r = await fetch("/api/attachments", { method: "POST", body: form });
-        if (!r.ok) {
-          const d = await r.json();
+        try {
+          await uploadPhoto(rid, file);
+        } catch (e) {
+          const reason = e instanceof Error ? e.message : "Subida interrumpida.";
           throw new Error(
-            `La solicitud está guardada, pero no se ha podido subir «${file.name}»: ${d.error}. Puedes continuar al expediente o volver a intentarlo.`,
+            `La solicitud está guardada. No se pudo subir «${file.name}». ${reason} Puedes continuar al expediente o volver a intentarlo.`,
           );
         }
         setFiles((v) => v.filter((f) => f !== file));

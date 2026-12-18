@@ -27,7 +27,7 @@ export default function ProLanding() {
         <Link className="btn primary" href="/acceso?modo=registro&rol=pro">
           Crear mi espacio profesional <ArrowRight size={18} />
         </Link>
-        <span className="muted small-text">Alpha local sin pagos ni suscripciones.</span>
+        <span className="muted small-text">Alpha sin pagos ni suscripciones.</span>
       </section>
       <section className="section-tint section">
         <div className="container">
